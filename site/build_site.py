@@ -1,12 +1,19 @@
 #!/usr/bin/env python3
 """สร้างเว็บใน docs/ จากแอปรายบทใน site/src/ และค่าแบรนด์ใน site/brand.json
-ใช้: python3 site/build_site.py
+ใช้: python3 site/build_site.py [ไฟล์รหัส.json]
+รหัสเข้าแอปรายบท (รูป NM+เลขบท+อักษร 4 ตัว) เก็บนอก repository เท่านั้น ค่าเริ่มต้น ../taxlaw_private/codes.json
+แต่ละบทเข้ารหัสด้วย mkgate.js (สกิล chapter-app-access-code) ฉบับไม่เข้ารหัสอยู่ในโฟลเดอร์ unlocked/ ข้างไฟล์รหัส
 """
-import html, json, pathlib, re, sys
+import html, json, pathlib, re, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE, DOCS = ROOT / "site", ROOT / "docs"
 B = json.loads((SITE / "brand.json").read_text(encoding="utf-8"))
+CODES_FILE = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else ROOT.parent / "taxlaw_private" / "codes.json")
+CODES = json.loads(CODES_FILE.read_text(encoding="utf-8"))
+UNLOCKED = CODES_FILE.parent / "unlocked"
+MKGATE = next(pathlib.Path("/root/.claude/skills").glob("**/chapter-app-access-code/scripts/mkgate.js"), None)
+PREFIX = "NM"
 LOGO_RE = re.compile(r'<svg class="logo".*?</svg><span class="tax">TAX</span>', re.S)
 CSS = ("<style>header img.logo{height:52px;width:auto;max-width:100%}"
        "@media (max-width:480px){header img.logo{height:40px}}"
@@ -31,21 +38,29 @@ def build():
         for name, cnt in (("โลโก้หัวแอป", k), ("</head>", s.count("</head>")), ("<main>", s.count("<main>"))):
             if cnt != 1:
                 errors.append(f"{p.name}: {name} พบ {cnt} ครั้ง")
-        s = s.replace("</head>", f'{CSS}\n<script src="gate.js"></script>\n</head>', 1)
+        s = s.replace("</head>", f'{CSS}\n</head>', 1)
         links = ['<a href="./">สารบัญแอปประจำเล่ม</a>']
         if i > 0:
             links.append(f'<a href="ch{nums[i-1]:02d}.html">บทที่ {nums[i-1]}</a>')
         if i < len(pages) - 1:
             links.append(f'<a href="ch{nums[i+1]:02d}.html">บทที่ {nums[i+1]}</a>')
         s = s.replace("<main>", '<main>\n<div class="atx-nav" role="navigation" aria-label="นำทาง">' + " · ".join(links) + "</div>", 1)
-        (DOCS / f"ch{n:02d}.html").write_text(s, encoding="utf-8")
-        chapters.append((n, title_of(s)))
+        t = title_of(s)
+        chapters.append((n, t))
+        code = CODES.get(f"{n:02d}")
+        if not code or not MKGATE:
+            errors.append(f"{p.name}: ไม่มีรหัสบทหรือไม่พบ mkgate.js"); continue
+        UNLOCKED.mkdir(exist_ok=True)
+        src = UNLOCKED / f"ch{n:02d}.html"
+        src.write_text(s, encoding="utf-8")
+        out = DOCS / f"ch{n:02d}.html"
+        subprocess.run(["node", str(MKGATE), str(src), str(out), code, str(n), t, B["book"], PREFIX], check=True)
+        g = out.read_text(encoding="utf-8").replace('alt="Dr.VIT &amp; PD" src=""', f'alt="{html.escape(B["logo_alt"])}" src="{B["logo_stacked"]}"', 1)
+        g = g.replace("© 2569 ดร.วิทยา อรุณศิริเพ็ชร และ อาจารย์พงษ์ธร ดวงปัญญา", "© 2569 " + B["author"], 1)
+        out.write_text(g, encoding="utf-8")
     if errors:
         print("\n".join(errors)); sys.exit(1)
-    gate = (SITE / "gate.template.js").read_text(encoding="utf-8")
-    gate = (gate.replace("__GATE_HASH__", B["gate_hash"]).replace("__BOOK__", B["book"])
-            .replace("__GATE_LOGO__", B["logo_stacked"]).replace("__ALT__", B["logo_alt"]))
-    (DOCS / "gate.js").write_text(gate, encoding="utf-8")
+    (DOCS / "gate.js").unlink(missing_ok=True)
     rows = "\n".join(f'<li><a href="ch{n:02d}.html"><span class="no">บทที่ {n}</span><span class="t">{html.escape(t)}</span></a></li>'
                      for n, t in chapters)
     idx = (SITE / "index.template.html").read_text(encoding="utf-8")

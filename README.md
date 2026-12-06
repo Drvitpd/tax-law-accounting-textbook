@@ -6,12 +6,12 @@
 
 ## โครงสร้าง
 - `site/src/chNN.html` แอปรายบท (ต้นฉบับ)
-- `site/brand.json` ชื่อแบรนด์ ชื่อเล่ม และแฮชรหัสเข้าแอป
-- `site/build_site.py` สร้าง `docs/` (หน้าสารบัญ หน้าบท gate.js และ QR ใน `docs/qr/`)
+- `site/brand.json` ชื่อแบรนด์และชื่อเล่ม
+- `site/build_site.py` สร้าง `docs/` (หน้าสารบัญ หน้าบทที่เข้ารหัสรายบท และ QR ใน `docs/qr/`)
 - `docs/` ไฟล์ที่ GitHub Pages ใช้ (Settings → Pages → main · /docs)
 
 ## เปลี่ยนแบรนด์หรือรหัส
 - โลโก้: แทนไฟล์ `docs/brand/logo.png` (แนวนอน) และ `logo-stacked.png` (หน้ากั้นรหัส)
-- รหัส: แก้ `gate_hash` ใน `site/brand.json` แล้วรัน `python3 site/build_site.py`
+- รหัส: แต่ละบทมีรหัสเข้าแอปของตนเอง (NM + เลขบท 2 หลัก + อักษร 4 ตัว) เก็บนอก repository และไม่เผยแพร่ในไฟล์ใดของ repository นี้ เนื้อหาแอปเข้ารหัส AES-GCM ด้วยคีย์ที่ได้จากรหัส
 
 รหัสเข้าแอปกันการเข้าโดยบังเอิญเท่านั้น ไม่ใช่ระบบความปลอดภัย
