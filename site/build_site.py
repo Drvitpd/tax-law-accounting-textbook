@@ -9,6 +9,9 @@ import html, json, pathlib, re, subprocess, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE, DOCS = ROOT / "site", ROOT / "docs"
 B = json.loads((SITE / "brand.json").read_text(encoding="utf-8"))
+# สีหัวแอปตามปกที่ผู้แต่งอนุมัติ (brand.json ที่รากคลัง เขียนจากสคริปต์ปก)
+K = json.loads((ROOT / "brand.json").read_text(encoding="utf-8"))
+APP_ACCENT, APP_ACCENT_DARK, APP_SOFT, APP_BG = "#8C2A44", "#E8899E", "#F6E6EA", "#FBF6F7"
 CODES_FILE = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else ROOT.parent / "taxlaw_private" / "codes.json")
 CODES = json.loads(CODES_FILE.read_text(encoding="utf-8"))
 UNLOCKED = CODES_FILE.parent / "unlocked"
@@ -19,7 +22,11 @@ CSS = ("<style>header img.logo{height:52px;width:auto;max-width:100%}"
        "@media (max-width:480px){header img.logo{height:40px}}"
        ".atx-nav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.9rem;margin:0 0 6px}"
        ".atx-nav a{color:var(--accent,#F26B21);font-weight:700;text-decoration:none}"
-       ".atx-nav a:hover{text-decoration:underline}</style>")
+       ".atx-nav a:hover{text-decoration:underline}"
+       f":root{{--accent:{APP_ACCENT};--accent-soft:{APP_SOFT};--bg:{APP_BG}}}"
+       f"header{{background:linear-gradient(90deg,{K['cover_bg_top']},{K['cover_bg_bottom']});color:#fff;border-bottom:5px solid {K['accent']}}}"
+       "header img.logo{background:#fff;border-radius:8px;padding:4px 8px}"
+       "header h1{color:#fff}header p{color:#F3E1E6}</style>")
 
 
 def title_of(s):
@@ -56,6 +63,9 @@ def build():
         out = DOCS / f"ch{n:02d}.html"
         subprocess.run(["node", str(MKGATE), str(src), str(out), code, str(n), t, B["book"], PREFIX], check=True)
         g = out.read_text(encoding="utf-8").replace('alt="Dr.VIT &amp; PD" src=""', f'alt="{html.escape(B["logo_alt"])}" src="{B["logo_stacked"]}"', 1)
+        g = re.sub(r"(:root\{[^}]*--accent:)#[0-9A-Fa-f]{6}", rf"\g<1>{APP_ACCENT}", g, count=1)
+        g = re.sub(r"(prefers-color-scheme:dark\)\{:root\{[^}]*--accent:)#[0-9A-Fa-f]{6}", rf"\g<1>{APP_ACCENT_DARK}", g, count=1)
+        g = g.replace("Anuphan", "Sarabun")
         g = g.replace("© 2569 ดร.วิทยา อรุณศิริเพ็ชร และ อาจารย์พงษ์ธร ดวงปัญญา", "© 2569 " + B["author"], 1)
         out.write_text(g, encoding="utf-8")
     if errors:
