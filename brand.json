@@ -1,0 +1,17 @@
+{
+ "book": "การบัญชีสำหรับนักกฎหมายภาษีอากร",
+ "status": "cover-approved",
+ "approved": "27 ธ.ค. 2569",
+ "cover_bg_top": "#5C1B2E",
+ "cover_bg_bottom": "#280A14",
+ "book_color": "#5C1B2E",
+ "book_color_text": "#FFFFFF",
+ "accent": "#E8731B",
+ "accent_text": "#280A14",
+ "contrast": {
+  "white_on_bg_top": 12.72,
+  "white_on_bg_bottom": 18.36,
+  "accent_text_on_accent": 6.03
+ },
+ "source": "cover/cover_nm.py ปกหน้า NM_Cover_front_v0.1"
+}
