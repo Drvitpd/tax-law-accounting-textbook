@@ -100,6 +100,7 @@ def build():
         if g.count(anchor) != 1:
             errors.append(f"{p.name}: จุดใส่ลิงก์แจ้งปัญหาในหน้าใส่รหัส พบ {g.count(anchor)} ครั้ง")
         g = g.replace(anchor, anchor + GATE_SUP, 1)
+        g = g.replace('</style>', '@media (prefers-color-scheme:dark){button,.chno{color:#1B1013}.err{color:#F2B8B5}}</style>', 1)
         out.write_text(g, encoding="utf-8")
     if errors:
         print("\n".join(errors)); sys.exit(1)
